@@ -1,13 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { createClient } from "@/lib/supabase/client";
 
 export default function GantiPasswordPage() {
-  const router = useRouter();
   const [fullName, setFullName] = useState<string>("");
   const [nim, setNim] = useState<string>("");
   const [newPassword, setNewPassword] = useState("");
@@ -24,7 +22,7 @@ export default function GantiPasswordPage() {
         const { data: { user } } = await supabase.auth.getUser();
 
         if (!user) {
-          router.push("/login");
+          window.location.assign("/login");
           return;
         }
 
@@ -46,7 +44,7 @@ export default function GantiPasswordPage() {
     }
 
     fetchUser();
-  }, [router]);
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -88,7 +86,7 @@ export default function GantiPasswordPage() {
 
       setSuccess("Password berhasil diganti! Mengarahkan Anda ke profil...");
       setTimeout(() => {
-        window.location.href = "/profil";
+        window.location.assign("/profil");
       }, 800);
     } catch (err: any) {
       setError("Terjadi kesalahan koneksi saat mengganti password.");

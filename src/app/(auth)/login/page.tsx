@@ -40,9 +40,9 @@ function LoginForm() {
         return;
       }
 
-      // Berhasil login: ganti dengan redirect penuh setelah login berhasil (window.location.href = '/')
+      // Berhasil login: navigasi penuh setelah login berhasil
       const targetUrl = data.redirectTo === "/ganti-password" ? "/ganti-password" : "/";
-      window.location.href = targetUrl;
+      window.location.assign(targetUrl);
     } catch {
       setError("Terjadi gangguan koneksi. Silakan periksa jaringan Anda.");
       setLoading(false);
