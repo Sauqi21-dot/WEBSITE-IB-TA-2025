@@ -12,7 +12,7 @@ export async function POST(request: Request) {
 
     if (!nim || !password) {
       return NextResponse.json(
-        { error: "NIM dan password wajib diisi." },
+        { error: "NPM dan password wajib diisi." },
         { status: 400 }
       );
     }
@@ -43,7 +43,7 @@ export async function POST(request: Request) {
       recordFailedLogin(cleanNim);
       return NextResponse.json(
         {
-          error: "NIM atau password salah. Pastikan NIM terdaftar di kelas IB 2025.",
+          error: "NPM atau password salah. Pastikan NPM terdaftar di kelas IB 2025.",
         },
         { status: 401 }
       );

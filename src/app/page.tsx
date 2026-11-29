@@ -42,7 +42,7 @@ export default async function HomePage() {
                 IB 2025
               </h1>
               <p className="font-serif italic text-lg md:text-xl text-ib-text/80 mt-1">
-                &ldquo;IB JOSJIS&rdquo; &mdash; Wadah kebersamaan dan arsip perjalanan 24 mahasiswa dari semester 1 hingga kelulusan.
+                MIVIBESS 25 - arsip perjalanan 24 mahasiswa D3 Manajemen Informatika Polsri, dari semester 1 sampai lulus.
               </p>
             </div>
             <div className="text-xs md:text-right text-ib-text/70 border-t md:border-t-0 md:border-l border-ib-border pt-3 md:pt-0 md:pl-6 flex-shrink-0">
@@ -83,7 +83,7 @@ export default async function HomePage() {
                     Buka Jadwal Kuliah &rarr;
                   </Link>
                   <Link href="/mahasiswa" className="btn-secondary py-1.5 px-3">
-                    Lihat 24 Rekan Kelas &rarr;
+                    Lihat 24 Teman Kelas &rarr;
                   </Link>
                   <Link href="/galeri" className="btn-secondary py-1.5 px-3">
                     Buka Galeri Foto &rarr;
@@ -106,17 +106,17 @@ export default async function HomePage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="p-4 bg-white border border-ib-border rounded space-y-1">
                   <span className="text-[11px] uppercase font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 inline-block">
-                    Ketua Kelas (Admin)
+                    Ketua Kelas
                   </span>
                   <p className="font-semibold text-ib-dark text-sm mt-1">M. Zidal Muttaqin</p>
                   <p className="text-xs text-ib-text/75 leading-relaxed">
-                    Koordinator kelas dan mengaktifkan akun.
+                    Koordinator kelas dan aktivasi akun.
                   </p>
                 </div>
 
                 <div className="p-4 bg-white border border-ib-border rounded space-y-1">
                   <span className="text-[11px] uppercase font-bold text-amber-800 bg-amber-50 px-2 py-0.5 rounded border border-amber-200 inline-block">
-                    Wakil Ketua (Super Admin)
+                    Wakil Ketua
                   </span>
                   <p className="font-semibold text-ib-dark text-sm mt-1">Ahmad Sauqi Efriansyah</p>
                   <p className="text-xs text-ib-text/75 leading-relaxed">
@@ -126,7 +126,7 @@ export default async function HomePage() {
 
                 <div className="p-4 bg-white border border-ib-border rounded space-y-1">
                   <span className="text-[11px] uppercase font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 inline-block">
-                    Sekretaris (Admin)
+                    Sekretaris
                   </span>
                   <p className="font-semibold text-ib-dark text-sm mt-1">Putri Alika Sari</p>
                   <p className="text-xs text-ib-text/75 leading-relaxed">
@@ -136,11 +136,11 @@ export default async function HomePage() {
 
                 <div className="p-4 bg-white border border-ib-border rounded space-y-1">
                   <span className="text-[11px] uppercase font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 inline-block">
-                    Bendahara (Admin)
+                    Bendahara
                   </span>
                   <p className="font-semibold text-ib-dark text-sm mt-1">Salsabila Julia Mecca</p>
                   <p className="text-xs text-ib-text/75 leading-relaxed">
-                    Pengurus administrasi dan keuangan kelas.
+                    Pengurus administrasi kelas.
                   </p>
                 </div>
               </div>

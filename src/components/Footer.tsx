@@ -22,7 +22,7 @@ export default function Footer() {
         <div className="text-xs text-ib-muted flex flex-col md:items-end gap-1">
           <p>Politeknik Negeri Sriwijaya, Palembang</p>
           <p className="text-[11px] mt-1">
-            &copy; sauqi-dev 2025. All rights reserved.
+            &copy; 2026 sauqi-dev
           </p>
         </div>
       </div>

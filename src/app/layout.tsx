@@ -20,7 +20,7 @@ const sourceSans3 = Source_Sans_3({
 
 export const metadata: Metadata = {
   title: "IB 2025 · D3 Manajemen Informatika · Polsri",
-  description: "Website arsip dan informasi kelas 3IB (D3 Manajemen Informatika, Politeknik Negeri Sriwijaya). Tagline: IB JOSJIS.",
+  description: "Jadwal, foto, dan arsip perjalanan kelas 3IB D3 Manajemen Informatika Polsri.",
   manifest: "/manifest.json",
 };
 

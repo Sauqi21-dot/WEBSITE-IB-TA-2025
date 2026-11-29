@@ -63,7 +63,7 @@ export default function GantiPasswordPage() {
     }
 
     if (nim && newPassword.trim() === nim.trim()) {
-      setError("Password tidak boleh sama dengan NIM Anda demi keamanan.");
+      setError("Password tidak boleh sama dengan NPM Anda demi keamanan.");
       return;
     }
 
@@ -170,7 +170,7 @@ export default function GantiPasswordPage() {
                   Minimal 8 karakter
                 </li>
                 <li className={newPassword && nim && newPassword !== nim ? "text-ib-action font-semibold" : ""}>
-                  Tidak boleh sama dengan NIM Anda
+                  Tidak boleh sama dengan NPM Anda
                 </li>
                 <li className={newPassword && confirmPassword && newPassword === confirmPassword ? "text-ib-action font-semibold" : ""}>
                   Konfirmasi password harus sesuai

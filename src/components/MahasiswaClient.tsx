@@ -52,7 +52,7 @@ export default function MahasiswaClient({ initialStudents }: MahasiswaClientProp
               Daftar Mahasiswa IB 2025
             </h1>
             <p className="text-sm text-ib-text/75 mt-1">
-              24 kawan sekelas D3 Manajemen Informatika Polsri yang berjuang bersama sejak semester 1 hingga wisuda.
+              24 mahasiswa D3 Manajemen Informatika Polsri, Angkatan 2025.
             </p>
           </div>
           <div className="text-xs text-ib-text/60 bg-[#EFECE2] px-3 py-1.5 rounded border border-ib-border self-start md:self-auto">

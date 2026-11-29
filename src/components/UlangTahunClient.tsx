@@ -29,14 +29,11 @@ export default function UlangTahunClient({ birthdaySources }: UlangTahunClientPr
       <div className="border-b border-ib-border pb-6">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>
-            <span className="text-xs uppercase tracking-wider font-semibold text-ib-action">
-              Momen Spesial Kawan Sekelas
-            </span>
             <h1 className="font-serif text-3xl md:text-4xl font-bold text-ib-dark mt-1">
               Kalender Ulang Tahun Kelas 3IB
             </h1>
             <p className="text-sm text-ib-text/75 mt-1">
-              Pengingat hari istimewa 24 kawan sekelas. Menggunakan zona waktu WIB (Asia/Jakarta).
+              Pengingat hari istimewa 24 teman sekelas. Menggunakan zona waktu WIB (Asia/Jakarta).
             </p>
           </div>
           <div className="text-xs bg-[#EFECE2] border border-ib-border px-3 py-2 rounded self-start md:self-auto text-ib-text/80">
@@ -64,7 +61,7 @@ export default function UlangTahunClient({ birthdaySources }: UlangTahunClientPr
 
           {todayList.length === 0 ? (
             <div className="py-6 text-center text-xs text-ib-text/60 italic">
-              Tidak ada kawan sekelas yang berulang tahun hari ini.
+              Tidak ada teman sekelas yang berulang tahun hari ini.
             </div>
           ) : (
             <div className="space-y-3">
@@ -152,7 +149,7 @@ export default function UlangTahunClient({ birthdaySources }: UlangTahunClientPr
             Kalender Setahun Kelas (Januari - Desember)
           </h2>
           <p className="text-xs text-ib-text/70 mt-0.5">
-            Daftar seluruh kawan kelas yang mengaktifkan penampilannya di kalender publik.
+            Daftar seluruh teman kelas yang mengaktifkan penampilannya di kalender publik.
           </p>
         </div>
 

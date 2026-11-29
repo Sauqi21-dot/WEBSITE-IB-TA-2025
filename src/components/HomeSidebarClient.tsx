@@ -95,7 +95,7 @@ export default function HomeSidebarClient({
           href="/jadwal"
           className="text-xs text-ib-action font-semibold hover:underline block pt-1"
         >
-          Lihat Jadwal Lengkap (Tersedia Offline) &rarr;
+          Lihat Jadwal Lengkap &rarr;
         </Link>
       </div>
 
