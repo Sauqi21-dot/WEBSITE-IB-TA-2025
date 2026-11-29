@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { createClientServer } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { DEFAULT_GALLERY_CATEGORY } from "@/lib/gallery-categories";
 
 export const dynamic = "force-dynamic";
 
@@ -47,7 +48,7 @@ export async function POST(request: Request) {
     const title = (formData.get("title") as string) || "";
     const caption = (formData.get("caption") as string) || "";
     const semester = parseInt((formData.get("semester") as string) || "1", 10);
-    const category = (formData.get("category") as string) || "Dokumentasi Kuliah";
+    const category = (formData.get("category") as string) || DEFAULT_GALLERY_CATEGORY;
     const takenOn = (formData.get("taken_on") as string) || new Date().toISOString().split("T")[0];
 
     if (!file) {

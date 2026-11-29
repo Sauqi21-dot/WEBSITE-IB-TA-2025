@@ -5,6 +5,11 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { createClient } from "@/lib/supabase/client";
 import { processGalleryImage } from "@/lib/gallery-optimizer";
+import {
+  GALLERY_CATEGORIES,
+  DEFAULT_GALLERY_CATEGORY,
+  normalizeGalleryCategory,
+} from "@/lib/gallery-categories";
 
 interface GalleryItem {
   id: string;
@@ -38,20 +43,13 @@ interface UserProfile {
   role: string;
 }
 
-const CATEGORIES = [
-  "Dokumentasi Kuliah",
-  "Kegiatan Kelas",
-  "Praktikum & Tugas",
-  "Lomba & Prestasi",
-  "Lainnya",
-];
-
 export default function GaleriPage() {
   const [gallery, setGallery] = useState<GalleryItem[]>([]);
   const [history, setHistory] = useState<ClassHistory[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<"galeri" | "riwayat">("galeri");
   const [semesterFilter, setSemesterFilter] = useState<number | "all">("all");
+  const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [selectedPhoto, setSelectedPhoto] = useState<GalleryItem | null>(null);
 
   // Sesi pengguna login
@@ -62,7 +60,7 @@ export default function GaleriPage() {
   const [newTitle, setNewTitle] = useState("");
   const [newCaption, setNewCaption] = useState("");
   const [newSemester, setNewSemester] = useState("3");
-  const [newCategory, setNewCategory] = useState("Dokumentasi Kuliah");
+  const [newCategory, setNewCategory] = useState<string>(DEFAULT_GALLERY_CATEGORY);
   const [newTakenOn, setNewTakenOn] = useState(new Date().toISOString().split("T")[0]);
   const [newFile, setNewFile] = useState<Blob | null>(null);
   const [newPreview, setNewPreview] = useState<string | null>(null);
@@ -75,14 +73,14 @@ export default function GaleriPage() {
   const [editTitle, setEditTitle] = useState("");
   const [editCaption, setEditCaption] = useState("");
   const [editSemester, setEditSemester] = useState("3");
-  const [editCategory, setEditCategory] = useState("Dokumentasi Kuliah");
+  const [editCategory, setEditCategory] = useState<string>(DEFAULT_GALLERY_CATEGORY);
   const [editTakenOn, setEditTakenOn] = useState("");
   const [submittingEdit, setSubmittingEdit] = useState(false);
   const [editMsg, setEditMsg] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   const fetchGalleryData = async () => {
     try {
-      const res = await fetch("/api/public/gallery");
+      const res = await fetch("/api/public/gallery", { cache: "no-store" });
       const json = await res.json();
       if (json.gallery) setGallery(json.gallery);
       if (json.history) setHistory(json.history);
@@ -121,10 +119,13 @@ export default function GaleriPage() {
     checkAuth();
   }, []);
 
-  // Filter semester
+  // Filter semester & kategori
   const filteredGallery = gallery.filter((item) => {
-    if (semesterFilter === "all") return true;
-    return item.semester === semesterFilter;
+    if (semesterFilter !== "all" && item.semester !== semesterFilter) return false;
+    if (categoryFilter !== "all" && normalizeGalleryCategory(item.category) !== categoryFilter) {
+      return false;
+    }
+    return true;
   });
 
   // Handler Pilih Berkas Foto Tambah
@@ -341,30 +342,57 @@ export default function GaleriPage() {
           </div>
 
           {activeTab === "galeri" && (
-            <div className="mt-6 flex items-center gap-2 overflow-x-auto text-xs">
-              <button
-                onClick={() => setSemesterFilter("all")}
-                className={`px-3 py-1.5 rounded font-semibold border transition ${
-                  semesterFilter === "all"
-                    ? "bg-ib-dark text-white border-ib-dark"
-                    : "bg-white border-ib-border text-ib-text hover:bg-[#EFECE2]"
-                }`}
-              >
-                Semua Semester {loading ? "(memuat…)" : `(${gallery.length})`}
-              </button>
-              {[1, 2, 3, 4, 5, 6].map((sem) => (
+            <div className="mt-6 space-y-2.5">
+              <div className="flex items-center gap-2 overflow-x-auto text-xs">
                 <button
-                  key={sem}
-                  onClick={() => setSemesterFilter(sem)}
-                  className={`px-3 py-1.5 rounded font-semibold border transition ${
-                    semesterFilter === sem
+                  onClick={() => setSemesterFilter("all")}
+                  className={`px-3 py-1.5 rounded font-semibold border transition whitespace-nowrap ${
+                    semesterFilter === "all"
                       ? "bg-ib-dark text-white border-ib-dark"
                       : "bg-white border-ib-border text-ib-text hover:bg-[#EFECE2]"
                   }`}
                 >
-                  Semester {sem}
+                  Semua Semester {loading ? "(memuat…)" : `(${gallery.length})`}
                 </button>
-              ))}
+                {[1, 2, 3, 4, 5, 6].map((sem) => (
+                  <button
+                    key={sem}
+                    onClick={() => setSemesterFilter(sem)}
+                    className={`px-3 py-1.5 rounded font-semibold border transition whitespace-nowrap ${
+                      semesterFilter === sem
+                        ? "bg-ib-dark text-white border-ib-dark"
+                        : "bg-white border-ib-border text-ib-text hover:bg-[#EFECE2]"
+                    }`}
+                  >
+                    Semester {sem}
+                  </button>
+                ))}
+              </div>
+              <div className="flex items-center gap-2 overflow-x-auto text-xs">
+                <button
+                  onClick={() => setCategoryFilter("all")}
+                  className={`px-3 py-1 rounded border transition whitespace-nowrap ${
+                    categoryFilter === "all"
+                      ? "bg-ib-action text-white border-ib-action font-semibold"
+                      : "bg-white border-ib-border text-ib-text/80 hover:bg-[#EFECE2]"
+                  }`}
+                >
+                  Semua Kategori
+                </button>
+                {GALLERY_CATEGORIES.map((cat) => (
+                  <button
+                    key={cat}
+                    onClick={() => setCategoryFilter(cat)}
+                    className={`px-3 py-1 rounded border transition whitespace-nowrap ${
+                      categoryFilter === cat
+                        ? "bg-ib-action text-white border-ib-action font-semibold"
+                        : "bg-white border-ib-border text-ib-text/80 hover:bg-[#EFECE2]"
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                ))}
+              </div>
             </div>
           )}
         </div>
@@ -684,7 +712,7 @@ export default function GaleriPage() {
                       onChange={(e) => setNewCategory(e.target.value)}
                       className="w-full px-3 py-2 border border-ib-border rounded text-xs bg-white focus:outline-none focus:border-ib-dark"
                     >
-                      {CATEGORIES.map((c) => (
+                      {GALLERY_CATEGORIES.map((c) => (
                         <option key={c} value={c}>
                           {c}
                         </option>
@@ -803,7 +831,7 @@ export default function GaleriPage() {
                       onChange={(e) => setEditCategory(e.target.value)}
                       className="w-full px-3 py-2 border border-ib-border rounded text-xs bg-white focus:outline-none focus:border-ib-dark"
                     >
-                      {CATEGORIES.map((c) => (
+                      {GALLERY_CATEGORIES.map((c) => (
                         <option key={c} value={c}>
                           {c}
                         </option>
