@@ -3,6 +3,8 @@ import { createClientServer } from "@/lib/supabase/server";
 import { nimToEmail } from "@/lib/auth";
 import { checkLoginRateLimit, recordFailedLogin, resetLoginAttempts } from "@/lib/rate-limit";
 
+export const dynamic = "force-dynamic";
+
 export async function POST(request: Request) {
   try {
     const body = await request.json();

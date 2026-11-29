@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { createClientServer } from "@/lib/supabase/server";
 
+export const dynamic = "force-dynamic";
+
 // ─── Helpers validasi URL sosial ───────────────────────────────────────────
 
 /**

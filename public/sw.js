@@ -1,4 +1,8 @@
-const CACHE_NAME = "ib-2025-cache-v1";
+const CACHE_VERSION = "v2";
+const STATIC_CACHE = `ib-2025-static-${CACHE_VERSION}`;
+const PAGES_CACHE = `ib-2025-pages-${CACHE_VERSION}`;
+const VALID_CACHES = [STATIC_CACHE, PAGES_CACHE];
+
 const STATIC_ASSETS = [
   "/",
   "/jadwal",
@@ -6,15 +10,25 @@ const STATIC_ASSETS = [
   "/galeri",
   "/ulang-tahun",
   "/manifest.json",
-  "/api/public/schedules",
-  "/api/public/students",
-  "/api/public/gallery",
-  "/api/public/birthdays",
 ];
+
+const NO_CACHE_PATHS = ["/api/", "/login", "/profil", "/ganti-password", "/admin"];
+
+function shouldBypassCache(url) {
+  if (url.hostname === "supabase.co" || url.hostname.endsWith(".supabase.co")) {
+    return true;
+  }
+  if (url.origin !== self.location.origin) {
+    return true;
+  }
+  return NO_CACHE_PATHS.some(
+    (prefix) => url.pathname === prefix || url.pathname.startsWith(prefix)
+  );
+}
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
+    caches.open(PAGES_CACHE).then((cache) => {
       return cache.addAll(STATIC_ASSETS).catch((err) => {
         console.warn("SW precache failed for some assets:", err);
       });
@@ -25,45 +39,82 @@ self.addEventListener("install", (event) => {
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => {
-      return Promise.all(
-        keys.map((key) => {
-          if (key !== CACHE_NAME) {
-            return caches.delete(key);
-          }
-        })
-      );
-    })
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(
+          keys.map((key) => {
+            if (!VALID_CACHES.includes(key)) {
+              return caches.delete(key);
+            }
+          })
+        )
+      )
+      .then(() => self.clients.claim())
   );
-  self.clients.claim();
 });
 
 self.addEventListener("fetch", (event) => {
-  const url = new URL(event.request.url);
-
-  // Jangan tangani non-GET atau request autentikasi
-  if (event.request.method !== "GET" || url.pathname.startsWith("/api/auth")) {
+  if (event.request.method !== "GET") {
     return;
   }
 
-  // Strategi stale-while-revalidate untuk halaman dan data publik
-  event.respondWith(
-    caches.open(CACHE_NAME).then(async (cache) => {
-      const cachedResponse = await cache.match(event.request);
+  let url;
+  try {
+    url = new URL(event.request.url);
+  } catch {
+    return;
+  }
 
-      const fetchPromise = fetch(event.request)
-        .then((networkResponse) => {
-          if (networkResponse && networkResponse.status === 200) {
+  if (url.protocol !== "http:" && url.protocol !== "https:") {
+    return;
+  }
+
+  if (shouldBypassCache(url)) {
+    return;
+  }
+
+  // Aset statis Next.js & aset publik statis: cache-first
+  if (
+    url.pathname.startsWith("/_next/static/") ||
+    url.pathname.startsWith("/avatars/") ||
+    url.pathname === "/manifest.json"
+  ) {
+    event.respondWith(
+      caches.open(STATIC_CACHE).then(async (cache) => {
+        const cached = await cache.match(event.request);
+        if (cached) {
+          return cached;
+        }
+        const networkResponse = await fetch(event.request);
+        if (networkResponse && networkResponse.status === 200) {
+          cache.put(event.request, networkResponse.clone());
+        }
+        return networkResponse;
+      })
+    );
+    return;
+  }
+
+  // Halaman HTML publik: network-first (cache hanya cadangan offline)
+  const acceptHeader = event.request.headers.get("accept") || "";
+  if (event.request.mode === "navigate" || acceptHeader.includes("text/html")) {
+    event.respondWith(
+      caches.open(PAGES_CACHE).then(async (cache) => {
+        try {
+          const networkResponse = await fetch(event.request);
+          if (networkResponse && networkResponse.status === 200 && networkResponse.type === "basic") {
             cache.put(event.request, networkResponse.clone());
           }
           return networkResponse;
-        })
-        .catch(() => {
-          // Jika offline dan network gagal, kembalikan cache jika ada
-          return cachedResponse;
-        });
-
-      return cachedResponse || fetchPromise;
-    })
-  );
+        } catch {
+          const cached = await cache.match(event.request);
+          if (cached) {
+            return cached;
+          }
+          throw new Error("Jaringan offline dan halaman belum tersimpan di cache.");
+        }
+      })
+    );
+  }
 });

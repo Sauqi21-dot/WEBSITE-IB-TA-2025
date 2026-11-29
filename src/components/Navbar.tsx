@@ -97,13 +97,26 @@ export default function Navbar() {
       setProfile(null);
       setLoading(true);
       // Hapus sesi di server (cookie dihapus oleh API route)
-      await fetch("/api/auth/logout", { method: "POST" });
+      await fetch("/api/auth/logout", { method: "POST", cache: "no-store" });
       // Hapus sesi di client
       const supabase = createClient();
       await supabase.auth.signOut();
     } catch (err) {
       console.error("Logout failed:", err);
     } finally {
+      // Hapus semua cache dan storage klien saat logout
+      try {
+        if (typeof window !== "undefined") {
+          window.localStorage.clear();
+          window.sessionStorage.clear();
+          if ("caches" in window) {
+            const cacheKeys = await window.caches.keys();
+            await Promise.all(cacheKeys.map((key) => window.caches.delete(key)));
+          }
+        }
+      } catch (cleanupErr) {
+        console.warn("Gagal membersihkan cache/storage klien:", cleanupErr);
+      }
       // Hard redirect — React tree di-unmount sepenuhnya, tidak ada state yang tersisa
       window.location.href = "/login";
     }

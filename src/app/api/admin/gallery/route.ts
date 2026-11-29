@@ -3,6 +3,12 @@ import { revalidatePath } from "next/cache";
 import { createClientServer } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
+export const dynamic = "force-dynamic";
+
+const noStoreHeaders = {
+  "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate",
+};
+
 const MAX_BYTES = 5 * 1024 * 1024; // 5 MB
 const ALLOWED_TYPES = ["image/webp", "image/jpeg", "image/png"];
 
@@ -15,7 +21,7 @@ export async function GET() {
     } = await supabase.auth.getUser();
 
     if (authErr || !user) {
-      return NextResponse.json({ error: "Belum login." }, { status: 401 });
+      return NextResponse.json({ error: "Belum login." }, { status: 401, headers: noStoreHeaders });
     }
 
     const { data: caller } = await supabase
@@ -25,7 +31,7 @@ export async function GET() {
       .single();
 
     if (!caller || (caller.role !== "admin" && caller.role !== "super_admin")) {
-      return NextResponse.json({ error: "Akses ditolak." }, { status: 403 });
+      return NextResponse.json({ error: "Akses ditolak." }, { status: 403, headers: noStoreHeaders });
     }
 
     // Ambil semua item galeri
@@ -33,19 +39,19 @@ export async function GET() {
       .from("gallery_items")
       .select(`
         id, title, caption, image_path, semester, category, taken_on,
-        archived, created_at, uploaded_by,
+        is_featured, archived, created_at, uploaded_by,
         uploader:profiles!gallery_items_uploaded_by_fkey(full_name, nickname)
       `)
       .order("taken_on", { ascending: false })
       .order("created_at", { ascending: false });
 
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      return NextResponse.json({ error: error.message }, { status: 500, headers: noStoreHeaders });
     }
 
-    return NextResponse.json({ items: items || [] });
+    return NextResponse.json({ items: items || [] }, { headers: noStoreHeaders });
   } catch (err: any) {
-    return NextResponse.json({ error: err.message }, { status: 500 });
+    return NextResponse.json({ error: err.message }, { status: 500, headers: noStoreHeaders });
   }
 }
 
