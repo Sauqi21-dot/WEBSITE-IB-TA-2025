@@ -233,10 +233,17 @@ export async function PUT(request: Request) {
         if (lecturer_name) courseUpdate.lecturer_name = lecturer_name.trim();
         if (semester) courseUpdate.semester = sem;
 
-        await adminSupabase
+        const { error: courseErr } = await adminSupabase
           .from("courses")
           .update(courseUpdate)
           .eq("id", currentSched.course_id);
+
+        if (courseErr) {
+          return NextResponse.json(
+            { error: "Gagal memperbarui mata kuliah: " + courseErr.message },
+            { status: 500, headers: noStoreHeaders }
+          );
+        }
       }
     }
 

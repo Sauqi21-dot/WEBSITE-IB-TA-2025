@@ -30,7 +30,9 @@ export default function AdminPage() {
   const [schedRoom, setSchedRoom] = useState("");
   const [schedSemester, setSchedSemester] = useState("3");
   const [schedNotes, setSchedNotes] = useState("");
+  const [submittingSched, setSubmittingSched] = useState(false);
   const [schedMsg, setSchedMsg] = useState<{ type: "success" | "error"; text: string } | null>(null);
+  const [schedActionMsg, setSchedActionMsg] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   // State Edit Jadwal
   const [editingSchedule, setEditingSchedule] = useState<any | null>(null);
@@ -159,11 +161,15 @@ export default function AdminPage() {
   const loadSchedules = useCallback(async () => {
     setSchedLoading(true);
     try {
-      const res = await fetch("/api/admin/schedules");
-      if (res.ok) {
-        const json = await res.json();
-        setSchedules(json.schedules || []);
+      const res = await fetch("/api/admin/schedules", { cache: "no-store" });
+      const json = await res.json();
+      if (!res.ok) {
+        setSchedActionMsg({ type: "error", text: json.error || "Gagal memuat daftar jadwal." });
+        return;
       }
+      setSchedules(json.schedules || []);
+    } catch (err: any) {
+      setSchedActionMsg({ type: "error", text: err?.message || "Gagal memuat daftar jadwal." });
     } finally {
       setSchedLoading(false);
     }
@@ -311,6 +317,8 @@ export default function AdminPage() {
   // Handler Submit Jadwal
   const handleAddSchedule = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submittingSched) return;
+    setSubmittingSched(true);
     setSchedMsg(null);
     try {
       const res = await fetch("/api/admin/schedules", {
@@ -334,24 +342,35 @@ export default function AdminPage() {
       setLecturerName("");
       setSchedRoom("");
       setSchedNotes("");
-      loadSchedules();
+      await loadSchedules();
       router.refresh();
     } catch (err: any) {
       setSchedMsg({ type: "error", text: err.message });
+    } finally {
+      setSubmittingSched(false);
     }
   };
 
   const handleToggleArchiveSchedule = async (id: string, currentArchived: boolean) => {
+    setSchedActionMsg(null);
     try {
-      await fetch("/api/admin/schedules", {
+      const res = await fetch("/api/admin/schedules", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id, archived: !currentArchived }),
       });
-      loadSchedules();
+      const json = await res.json();
+      if (!res.ok) {
+        throw new Error(json.error || "Gagal mengubah status arsip jadwal.");
+      }
+      setSchedActionMsg({
+        type: "success",
+        text: !currentArchived ? "Jadwal diarsipkan." : "Jadwal diaktifkan kembali.",
+      });
+      await loadSchedules();
       router.refresh();
-    } catch (err) {
-      console.error(err);
+    } catch (err: any) {
+      setSchedActionMsg({ type: "error", text: err?.message || "Gagal mengubah status arsip jadwal." });
     }
   };
 
@@ -396,11 +415,11 @@ export default function AdminPage() {
       if (!res.ok) throw new Error(json.error || "Gagal memperbarui jadwal.");
 
       setEditSchedMsg({ type: "success", text: "Jadwal kuliah berhasil diperbarui." });
+      await loadSchedules();
+      router.refresh();
       setTimeout(() => {
         setEditingSchedule(null);
-        loadSchedules();
-        router.refresh();
-      }, 800);
+      }, 600);
     } catch (err: any) {
       setEditSchedMsg({ type: "error", text: err.message });
     } finally {
@@ -923,8 +942,12 @@ export default function AdminPage() {
                   </div>
                 )}
 
-                <button type="submit" className="btn-primary text-xs py-2 px-4">
-                  Simpan Jadwal Kuliah
+                <button
+                  type="submit"
+                  disabled={submittingSched}
+                  className="btn-primary text-xs py-2 px-4 disabled:opacity-60"
+                >
+                  {submittingSched ? "Menyimpan..." : "Simpan Jadwal Kuliah"}
                 </button>
               </form>
             </div>
@@ -934,6 +957,17 @@ export default function AdminPage() {
               <h2 className="font-serif text-lg font-bold text-ib-dark border-b border-ib-border pb-2">
                 Daftar Jadwal Kuliah Terdaftar
               </h2>
+              {schedActionMsg && (
+                <div
+                  className={`p-2.5 rounded text-xs font-semibold ${
+                    schedActionMsg.type === "success"
+                      ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
+                      : "bg-red-50 text-red-800 border border-red-200"
+                  }`}
+                >
+                  {schedActionMsg.text}
+                </div>
+              )}
               {schedLoading ? (
                 <p className="text-xs text-ib-text/60 animate-pulse">Memuat jadwal…</p>
               ) : schedules.length === 0 ? (
