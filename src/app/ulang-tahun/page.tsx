@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import { formatTanggalLahir } from "@/lib/date-utils";
 
 interface BirthdayPerson {
   id: string;
@@ -167,7 +168,7 @@ export default function UlangTahunPage() {
                         {person.full_name} {person.nickname ? `(${person.nickname})` : ""}
                       </p>
                       <p className="text-[11px] text-ib-text/60">
-                        Tanggal: {person.birthday_day}/{person.birthday_month}
+                        Tanggal: {formatTanggalLahir(person.birthday_day, person.birthday_month)}
                       </p>
                     </div>
                     <span className="font-semibold text-ib-action bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 text-[11px]">

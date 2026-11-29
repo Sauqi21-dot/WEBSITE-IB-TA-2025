@@ -5,6 +5,7 @@ import Link from "next/link";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { createClient } from "@/lib/supabase/client";
+import { formatTanggalLahir } from "@/lib/date-utils";
 
 interface ScheduleItem {
   id: string;
@@ -284,7 +285,7 @@ export default function HomePage() {
                           {b.nickname || b.full_name}
                         </p>
                         <p className="text-[10px] text-ib-text/60">
-                          {b.birthday_day}/{b.birthday_month}
+                          {formatTanggalLahir(b.birthday_day, b.birthday_month)}
                         </p>
                       </div>
                       <span

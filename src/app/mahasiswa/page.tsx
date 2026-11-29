@@ -10,6 +10,7 @@ import {
   parseLinkedinDisplay,
   parseWebsiteDisplay,
 } from "@/lib/social-links";
+import { formatTanggalLahir } from "@/lib/date-utils";
 
 export default function MahasiswaPage() {
   const [students, setStudents] = useState<PublicStudent[]>([]);
@@ -217,7 +218,7 @@ export default function MahasiswaPage() {
                   <div className="mt-4 pt-3 border-t border-ib-border/60 flex items-center justify-between text-[11px] text-ib-text/70">
                     <span>
                       {student.birthday_public && student.birthday_day && student.birthday_month
-                        ? `Ulang Tahun: ${student.birthday_day}/${student.birthday_month}`
+                        ? `Ulang Tahun: ${formatTanggalLahir(student.birthday_day, student.birthday_month)}`
                         : "Ulang Tahun: Disembunyikan"}
                     </span>
                     <span className="text-ib-dark/60 font-mono text-[10px]">
