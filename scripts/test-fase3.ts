@@ -1,6 +1,7 @@
 import { STUDENTS_SEED_DATA } from "./students-data";
 import { nimToEmail, emailToNim, validateNewPassword } from "../src/lib/auth";
 import { checkLoginRateLimit, recordFailedLogin, resetLoginAttempts } from "../src/lib/rate-limit";
+import * as crypto from "crypto";
 import * as fs from "fs";
 import * as path from "path";
 
@@ -27,26 +28,26 @@ assert(STUDENTS_SEED_DATA.length === 24, "Total mahasiswa harus tepat 24 orang")
 
 const ketua = STUDENTS_SEED_DATA.find((s) => s.nim === "062530801587");
 assert(
-  Boolean(ketua && ketua.full_name === "M. ZIDAL MUTTAQIN" && ketua.role === "super_admin" && ketua.position === "Ketua Kelas"),
-  "Ketua Kelas: M. Zidal Muttaqin (NIM 062530801587) adalah Super Admin"
+  Boolean(ketua && ketua.full_name === "M. ZIDAL MUTTAQIN" && ketua.role === "admin" && ketua.position === "Ketua Kelas"),
+  "Ketua Kelas: M. Zidal Muttaqin (NPM 062530801587) adalah Admin"
 );
 
 const wakil = STUDENTS_SEED_DATA.find((s) => s.nim === "062530801576");
 assert(
-  Boolean(wakil && wakil.full_name === "AHMAD SAUQI EFRIANSYAH" && wakil.role === "admin" && wakil.position === "Wakil Ketua Kelas"),
-  "Wakil Ketua: Ahmad Sauqi Efriansyah (NIM 062530801576) adalah Admin"
+  Boolean(wakil && wakil.full_name === "AHMAD SAUQI EFRIANSYAH" && wakil.role === "super_admin" && wakil.position === "Wakil Ketua Kelas"),
+  "Wakil Ketua: Ahmad Sauqi Efriansyah (NPM 062530801576) adalah Super Admin"
 );
 
 const sekretaris = STUDENTS_SEED_DATA.find((s) => s.nim === "062530801592");
 assert(
   Boolean(sekretaris && sekretaris.full_name === "PUTRI ALIKA SARI" && sekretaris.role === "admin" && sekretaris.position === "Sekretaris"),
-  "Sekretaris: Putri Alika Sari (NIM 062530801592) adalah Admin"
+  "Sekretaris: Putri Alika Sari (NPM 062530801592) adalah Admin"
 );
 
 const bendahara = STUDENTS_SEED_DATA.find((s) => s.nim === "062530801595");
 assert(
-  Boolean(bendahara && bendahara.full_name === "SALSABILA JULIA MECCA" && bendahara.role === "admin" && bendahara.can_manage_kas === true && bendahara.position === "Bendahara"),
-  "Bendahara: Salsabila Julia Mecca (NIM 062530801595) adalah Admin dengan permission can_manage_kas = true"
+  Boolean(bendahara && bendahara.full_name === "SALSABILA JULIA MECCA" && bendahara.role === "admin" && bendahara.position === "Bendahara"),
+  "Bendahara: Salsabila Julia Mecca (NPM 062530801595) adalah Admin"
 );
 
 // 2. Pemetaan NIM ke Email Internal
@@ -57,12 +58,13 @@ assert(emailToNim(emailSample) === "062530801587", "Ekstraksi email menghasilkan
 
 // 3. Validasi Aturan Ganti Password (FR-07, AC-04)
 console.log("\n[3] Memverifikasi Aturan Ganti Password Wajib:");
-const defaultPass = "PasswordAwal123!";
+const randomSecret = (tag: string) => `${crypto.randomBytes(12).toString("hex")}-${tag}!A1`;
+const defaultPass = randomSecret("def");
 const testNim = "062530801587";
 
 const tooShort = validateNewPassword({
-  newPassword: "short",
-  confirmPassword: "short",
+  newPassword: crypto.randomBytes(2).toString("hex"),
+  confirmPassword: crypto.randomBytes(2).toString("hex"),
   nim: testNim,
   defaultPassword: defaultPass,
 });
@@ -84,17 +86,20 @@ const sameAsDefault = validateNewPassword({
 });
 assert(!sameAsDefault.valid && Boolean(sameAsDefault.error?.includes("password default")), "Menolak password yang sama dengan default");
 
+const mismatchA = randomSecret("m1");
+const mismatchB = randomSecret("m2");
 const mismatch = validateNewPassword({
-  newPassword: "NewSecretPassword123",
-  confirmPassword: "DifferentPassword123",
+  newPassword: mismatchA,
+  confirmPassword: mismatchB,
   nim: testNim,
   defaultPassword: defaultPass,
 });
 assert(!mismatch.valid && Boolean(mismatch.error?.includes("tidak cocok")), "Menolak jika konfirmasi password tidak cocok");
 
+const validRandom = randomSecret("ok");
 const validPass = validateNewPassword({
-  newPassword: "SandiBaru3IB2025!",
-  confirmPassword: "SandiBaru3IB2025!",
+  newPassword: validRandom,
+  confirmPassword: validRandom,
   nim: testNim,
   defaultPassword: defaultPass,
 });

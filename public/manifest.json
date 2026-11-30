@@ -1,11 +1,11 @@
 {
-  "name": "IB 2025 · D3 Manajemen Informatika Polsri",
+  "name": "IB 2025",
   "short_name": "IB 2025",
-  "description": "Website kelas IB 2025 (D3 Manajemen Informatika Polsri). Tagline: IB JOSJIS.",
+  "description": "Jadwal, foto, dan arsip perjalanan kelas 3IB D3 Manajemen Informatika Polsri.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#F7F5EF",
-  "theme_color": "#065F46",
+  "background_color": "#FAFAF8",
+  "theme_color": "#FAFAF8",
   "icons": [
     {
       "src": "/avatars/avatar-14.svg",
