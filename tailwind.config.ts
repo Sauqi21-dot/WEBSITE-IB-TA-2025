@@ -21,8 +21,9 @@ const config: Config = {
         },
       },
       fontFamily: {
-        serif: ["var(--font-newsreader)", "serif"],
-        sans: ["var(--font-source-sans-3)", "sans-serif"],
+        sans: ["var(--font-ibm-plex-sans)", "sans-serif"],
+        serif: ["var(--font-ibm-plex-sans)", "sans-serif"],
+        mono: ["var(--font-ibm-plex-mono)", "monospace"],
       },
     },
   },

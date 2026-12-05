@@ -13,11 +13,7 @@ import {
   parseLinkedinDisplay,
   parseWebsiteDisplay,
 } from "@/lib/social-links";
-
-const MONTHS = [
-  "Januari","Februari","Maret","April","Mei","Juni",
-  "Juli","Agustus","September","Oktober","November","Desember"
-];
+import { MONTH_NAMES_ID, getMaxDaysInMonth, formatTanggalLahir } from "@/lib/date-utils";
 
 type SaveStatus = "idle" | "saving" | "success" | "error";
 type PhotoStatus = "idle" | "uploading" | "success" | "error";
@@ -482,7 +478,31 @@ export default function ProfilPage() {
               </div>
 
               {/* Ulang tahun */}
-              <div className="grid grid-cols-2 gap-4">                <div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label htmlFor="bmonth" className="block text-xs text-ib-text/60 uppercase tracking-wider mb-1">
+                    Bulan Lahir
+                  </label>
+                  <select
+                    id="bmonth"
+                    value={birthdayMonth}
+                    onChange={(e) => {
+                      const nextMonth = e.target.value;
+                      setBirthdayMonth(nextMonth);
+                      const maxDays = getMaxDaysInMonth(nextMonth);
+                      if (birthdayDay && parseInt(birthdayDay, 10) > maxDays) {
+                        setBirthdayDay(String(maxDays));
+                      }
+                    }}
+                    className="w-full px-3 py-2 border border-ib-border rounded text-sm bg-white focus:outline-none focus:ring-2 focus:ring-ib-action/40"
+                  >
+                    <option value="">— tidak diatur —</option>
+                    {MONTH_NAMES_ID.map((m, i) => (
+                      <option key={i + 1} value={String(i + 1)}>{m}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
                   <label htmlFor="bday" className="block text-xs text-ib-text/60 uppercase tracking-wider mb-1">
                     Tanggal Lahir
                   </label>
@@ -493,29 +513,21 @@ export default function ProfilPage() {
                     className="w-full px-3 py-2 border border-ib-border rounded text-sm bg-white focus:outline-none focus:ring-2 focus:ring-ib-action/40"
                   >
                     <option value="">— tidak diatur —</option>
-                    {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => (
+                    {Array.from(
+                      { length: getMaxDaysInMonth(birthdayMonth) },
+                      (_, i) => i + 1
+                    ).map((d) => (
                       <option key={d} value={String(d)}>{d}</option>
                     ))}
                   </select>
                 </div>
-                <div>
-                  <label htmlFor="bmonth" className="block text-xs text-ib-text/60 uppercase tracking-wider mb-1">
-                    Bulan Lahir
-                  </label>
-                  <select
-                    id="bmonth"
-                    value={birthdayMonth}
-                    onChange={(e) => setBirthdayMonth(e.target.value)}
-                    className="w-full px-3 py-2 border border-ib-border rounded text-sm bg-white focus:outline-none focus:ring-2 focus:ring-ib-action/40"
-                  >
-                    <option value="">— tidak diatur —</option>
-                    {MONTHS.map((m, i) => (
-                      <option key={i + 1} value={String(i + 1)}>{m}</option>
-                    ))}
-                  </select>
-                </div>
               </div>
-              <p className="text-xs text-ib-text/50 -mt-2">Tahun lahir tidak disimpan — hanya hari &amp; bulan.</p>
+              <p className="text-xs text-ib-text/50 -mt-2">
+                Tahun lahir tidak disimpan — hanya tanggal &amp; bulan
+                {birthdayDay && birthdayMonth
+                  ? ` (${formatTanggalLahir(parseInt(birthdayDay, 10), parseInt(birthdayMonth, 10))}).`
+                  : "."}
+              </p>
 
               {/* Tautan sosial opsional */}
               <div>

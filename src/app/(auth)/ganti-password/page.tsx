@@ -1,13 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { createClient } from "@/lib/supabase/client";
 
 export default function GantiPasswordPage() {
-  const router = useRouter();
   const [fullName, setFullName] = useState<string>("");
   const [nim, setNim] = useState<string>("");
   const [newPassword, setNewPassword] = useState("");
@@ -24,7 +22,7 @@ export default function GantiPasswordPage() {
         const { data: { user } } = await supabase.auth.getUser();
 
         if (!user) {
-          router.push("/login");
+          window.location.assign("/login");
           return;
         }
 
@@ -46,7 +44,7 @@ export default function GantiPasswordPage() {
     }
 
     fetchUser();
-  }, [router]);
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -65,7 +63,7 @@ export default function GantiPasswordPage() {
     }
 
     if (nim && newPassword.trim() === nim.trim()) {
-      setError("Password tidak boleh sama dengan NIM Anda demi keamanan.");
+      setError("Password tidak boleh sama dengan NPM Anda demi keamanan.");
       return;
     }
 
@@ -88,7 +86,7 @@ export default function GantiPasswordPage() {
 
       setSuccess("Password berhasil diganti! Mengarahkan Anda ke profil...");
       setTimeout(() => {
-        window.location.href = "/profil";
+        window.location.assign("/profil");
       }, 800);
     } catch (err: any) {
       setError("Terjadi kesalahan koneksi saat mengganti password.");
@@ -172,7 +170,7 @@ export default function GantiPasswordPage() {
                   Minimal 8 karakter
                 </li>
                 <li className={newPassword && nim && newPassword !== nim ? "text-ib-action font-semibold" : ""}>
-                  Tidak boleh sama dengan NIM Anda
+                  Tidak boleh sama dengan NPM Anda
                 </li>
                 <li className={newPassword && confirmPassword && newPassword === confirmPassword ? "text-ib-action font-semibold" : ""}>
                   Konfirmasi password harus sesuai

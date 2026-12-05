@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
 interface UserProfile {
@@ -20,32 +20,36 @@ export default function Navbar() {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [profileLoadError, setProfileLoadError] = useState(false);
+  const activeUserIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     let mounted = true;
     const supabase = createClient();
 
     // Reset state seketika agar tidak menampilkan sisa data lama
+    activeUserIdRef.current = null;
     setProfile(null);
     setProfileLoadError(false);
     setLoading(true);
 
     async function fetchProfile(userId: string) {
+      activeUserIdRef.current = userId;
       for (let attempt = 0; attempt < 3; attempt++) {
         try {
           if (attempt > 0) {
             await new Promise((r) => setTimeout(r, 300));
           }
-          if (!mounted) return;
+          if (!mounted || activeUserIdRef.current !== userId) return;
           const { data, error } = await supabase
             .from("profiles")
             .select("id, nim, full_name, nickname, photo_path, role, position")
             .eq("id", userId)
             .single();
 
-          if (!mounted) return;
-          if (data) {
+          if (!mounted || activeUserIdRef.current !== userId) return;
+          if (data && data.id === userId) {
             setProfile(data);
+            setProfileLoadError(false);
             setLoading(false);
             return;
           }
@@ -56,33 +60,55 @@ export default function Navbar() {
           console.warn(`[Navbar] fetchProfile attempt ${attempt + 1} error:`, err);
         }
       }
-      if (mounted) {
+      if (mounted && activeUserIdRef.current === userId) {
+        setProfile(null);
         setProfileLoadError(true);
         setLoading(false);
       }
     }
 
-    // 1. Periksa sesi aktif saat mount/navigasi
+    // 1. Periksa sesi aktif saat mount/navigasi melalui getUser()
     supabase.auth.getUser().then(({ data: { user } }) => {
       if (!mounted) return;
       if (user) {
         fetchProfile(user.id);
       } else {
+        activeUserIdRef.current = null;
         setProfile(null);
+        setProfileLoadError(false);
         setLoading(false);
       }
     });
 
-    // 2. Dengarkan event auth realtime (SIGNED_IN, SIGNED_OUT, TOKEN_REFRESHED)
+    // 2. Dengarkan event auth realtime (SIGNED_IN, SIGNED_OUT, USER_UPDATED)
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((event, session) => {
+    } = supabase.auth.onAuthStateChange(async (event, session) => {
       if (!mounted) return;
       if (event === "SIGNED_OUT" || !session?.user) {
+        activeUserIdRef.current = null;
         setProfile(null);
+        setProfileLoadError(false);
         setLoading(false);
-      } else if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED" || event === "USER_UPDATED") {
-        fetchProfile(session.user.id);
+        return;
+      }
+
+      if (event === "SIGNED_IN" || event === "USER_UPDATED" || event === "TOKEN_REFRESHED") {
+        // Verifikasi identitas terbaru dengan getUser() dan kunci dengan user.id
+        const { data: { user: verifiedUser } } = await supabase.auth.getUser();
+        if (!mounted) return;
+        if (!verifiedUser) {
+          activeUserIdRef.current = null;
+          setProfile(null);
+          setLoading(false);
+          return;
+        }
+        if (activeUserIdRef.current !== verifiedUser.id || event === "USER_UPDATED") {
+          setProfile(null);
+          setProfileLoadError(false);
+          setLoading(true);
+          fetchProfile(verifiedUser.id);
+        }
       }
     });
 
@@ -97,15 +123,28 @@ export default function Navbar() {
       setProfile(null);
       setLoading(true);
       // Hapus sesi di server (cookie dihapus oleh API route)
-      await fetch("/api/auth/logout", { method: "POST" });
+      await fetch("/api/auth/logout", { method: "POST", cache: "no-store" });
       // Hapus sesi di client
       const supabase = createClient();
       await supabase.auth.signOut();
     } catch (err) {
       console.error("Logout failed:", err);
     } finally {
+      // Hapus semua cache dan storage klien saat logout
+      try {
+        if (typeof window !== "undefined") {
+          window.localStorage.clear();
+          window.sessionStorage.clear();
+          if ("caches" in window) {
+            const cacheKeys = await window.caches.keys();
+            await Promise.all(cacheKeys.map((key) => window.caches.delete(key)));
+          }
+        }
+      } catch (cleanupErr) {
+        console.warn("Gagal membersihkan cache/storage klien:", cleanupErr);
+      }
       // Hard redirect — React tree di-unmount sepenuhnya, tidak ada state yang tersisa
-      window.location.href = "/login";
+      window.location.assign("/login");
     }
   };
 

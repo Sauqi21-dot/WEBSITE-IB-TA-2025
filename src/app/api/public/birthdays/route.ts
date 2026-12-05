@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClientServer } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { STUDENTS_SEED_DATA } from "../../../../../scripts/students-data";
 
 // Helper untuk memeriksa tahun kabisat
 function isLeapYear(year: number): boolean {
@@ -52,19 +51,6 @@ export async function GET() {
       } catch {
         // Abaikan jika service role key belum diset
       }
-    }
-
-    if (rawList.length === 0) {
-      rawList = STUDENTS_SEED_DATA.map((s) => ({
-        id: `student-${s.no}`,
-        full_name: s.full_name,
-        nickname: s.nickname,
-        photo_path: s.photo_path,
-        photo_public: true,
-        birthday_day: s.birthday_day,
-        birthday_month: s.birthday_month,
-        birthday_public: true,
-      }));
     }
 
     // AC-10: Mahasiswa dengan birthday_public = false TIDAK BOLEH tampil sama sekali!

@@ -1,26 +1,25 @@
 import type { Metadata, Viewport } from "next";
-import { Newsreader, Source_Sans_3 } from "next/font/google";
+import { IBM_Plex_Sans, IBM_Plex_Mono } from "next/font/google";
 import ServiceWorkerRegister from "@/components/ServiceWorkerRegister";
 import "./globals.css";
 
-const newsreader = Newsreader({
+const ibmPlexSans = IBM_Plex_Sans({
   subsets: ["latin"],
-  style: ["normal", "italic"],
   weight: ["400", "600"],
-  variable: "--font-newsreader",
+  variable: "--font-ibm-plex-sans",
   display: "swap",
 });
 
-const sourceSans3 = Source_Sans_3({
+const ibmPlexMono = IBM_Plex_Mono({
   subsets: ["latin"],
   weight: ["400", "600"],
-  variable: "--font-source-sans-3",
+  variable: "--font-ibm-plex-mono",
   display: "swap",
 });
 
 export const metadata: Metadata = {
   title: "IB 2025 · D3 Manajemen Informatika · Polsri",
-  description: "Website arsip dan informasi kelas 3IB (D3 Manajemen Informatika, Politeknik Negeri Sriwijaya). Tagline: IB JOSJIS.",
+  description: "Jadwal, foto, dan arsip perjalanan kelas 3IB D3 Manajemen Informatika Polsri.",
   manifest: "/manifest.json",
 };
 
@@ -34,7 +33,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="id" className={`${newsreader.variable} ${sourceSans3.variable}`}>
+    <html lang="id" className={`${ibmPlexSans.variable} ${ibmPlexMono.variable}`}>
       <body className="min-h-screen flex flex-col bg-ib-bg text-ib-text antialiased selection:bg-ib-action selection:text-white">
         <ServiceWorkerRegister />
         {children}

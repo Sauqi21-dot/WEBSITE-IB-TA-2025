@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { createClientServer } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+
+export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
   try {
@@ -65,6 +68,10 @@ export async function POST(request: Request) {
         by: caller.full_name,
       },
     });
+
+    revalidatePath("/mahasiswa");
+    revalidatePath("/ulang-tahun");
+    revalidatePath("/");
 
     return NextResponse.json({
       success: true,

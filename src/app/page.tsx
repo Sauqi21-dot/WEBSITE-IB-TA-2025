@@ -1,92 +1,34 @@
-"use client";
-
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
-import { createClient } from "@/lib/supabase/client";
+import HomeSidebarClient from "@/components/HomeSidebarClient";
+import { getTodayWibInfo } from "@/lib/date-utils";
+import {
+  getPublicGalleryAndHistoryData,
+  getPublicSchedulesData,
+  getPublicStudentsData,
+} from "@/lib/public-data";
 
-interface ScheduleItem {
-  id: string;
-  course_name: string;
-  lecturer_name: string;
-  start_time: string;
-  end_time: string;
-  room: string;
-  day: string;
-}
+export const revalidate = 3600;
 
-interface BirthdayPerson {
-  id: string;
-  full_name: string;
-  nickname: string | null;
-  birthday_day: number;
-  birthday_month: number;
-  daysUntil: number;
-  isToday: boolean;
-}
+export default async function HomePage() {
+  const [{ schedules }, { featuredPhoto }, students] = await Promise.all([
+    getPublicSchedulesData(),
+    getPublicGalleryAndHistoryData(),
+    getPublicStudentsData(),
+  ]);
 
-interface FeaturedPhoto {
-  id: string;
-  title: string;
-  image_path: string;
-}
-
-export default function HomePage() {
-  const [todaySchedules, setTodaySchedules] = useState<ScheduleItem[]>([]);
-  const [todayDayName, setTodayDayName] = useState<string>("");
-  const [upcomingBirthdays, setUpcomingBirthdays] = useState<BirthdayPerson[]>([]);
-  const [featuredPhoto, setFeaturedPhoto] = useState<FeaturedPhoto | null>(null);
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const dayMap = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
-    const now = new Date();
-    const currentDay = dayMap[now.getDay()];
-    setTodayDayName(currentDay);
-
-    async function checkAuth() {
-      try {
-        const supabase = createClient();
-        const { data: { user } } = await supabase.auth.getUser();
-        if (user) {
-          setIsLoggedIn(true);
-        }
-      } catch {}
-    }
-
-    async function loadHomepageData() {
-      try {
-        const [schRes, bdayRes, galRes] = await Promise.all([
-          fetch("/api/public/schedules").then((r) => r.json()).catch(() => ({})),
-          fetch("/api/public/birthdays").then((r) => r.json()).catch(() => ({})),
-          fetch("/api/public/gallery").then((r) => r.json()).catch(() => ({})),
-        ]);
-
-        if (schRes.data) {
-          const todays = schRes.data.filter((s: any) => s.day === currentDay);
-          setTodaySchedules(todays);
-        }
-
-        if (bdayRes.today || bdayRes.next7Days) {
-          const list = [...(bdayRes.today || []), ...(bdayRes.next7Days || [])];
-          setUpcomingBirthdays(list.slice(0, 3));
-        }
-
-        if (galRes.featuredPhoto) {
-          setFeaturedPhoto(galRes.featuredPhoto);
-        }
-      } catch (err) {
-        console.error("Gagal memuat pratinjau beranda:", err);
-      } finally {
-        setLoading(false);
-      }
-    }
-
-    checkAuth();
-    loadHomepageData();
-  }, []);
+  const initialDayName = getTodayWibInfo().dayName;
+  const birthdaySources = students.map((s) => ({
+    id: s.id,
+    full_name: s.full_name,
+    nickname: s.nickname,
+    photo_path: s.photo_path,
+    photo_public: s.photo_public,
+    birthday_day: s.birthday_day,
+    birthday_month: s.birthday_month,
+    birthday_public: s.birthday_public,
+  }));
 
   return (
     <>
@@ -100,7 +42,7 @@ export default function HomePage() {
                 IB 2025
               </h1>
               <p className="font-serif italic text-lg md:text-xl text-ib-text/80 mt-1">
-                &ldquo;IB JOSJIS&rdquo; &mdash; Wadah kebersamaan dan arsip perjalanan 24 mahasiswa dari semester 1 hingga kelulusan.
+                MIVIBESS 25 - arsip perjalanan 24 mahasiswa D3 Manajemen Informatika Polsri, dari semester 1 sampai lulus.
               </p>
             </div>
             <div className="text-xs md:text-right text-ib-text/70 border-t md:border-t-0 md:border-l border-ib-border pt-3 md:pt-0 md:pl-6 flex-shrink-0">
@@ -141,7 +83,7 @@ export default function HomePage() {
                     Buka Jadwal Kuliah &rarr;
                   </Link>
                   <Link href="/mahasiswa" className="btn-secondary py-1.5 px-3">
-                    Lihat 24 Rekan Kelas &rarr;
+                    Lihat 24 Teman Kelas &rarr;
                   </Link>
                   <Link href="/galeri" className="btn-secondary py-1.5 px-3">
                     Buka Galeri Foto &rarr;
@@ -164,17 +106,17 @@ export default function HomePage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="p-4 bg-white border border-ib-border rounded space-y-1">
                   <span className="text-[11px] uppercase font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 inline-block">
-                    Ketua Kelas (Admin)
+                    Ketua Kelas
                   </span>
                   <p className="font-semibold text-ib-dark text-sm mt-1">M. Zidal Muttaqin</p>
                   <p className="text-xs text-ib-text/75 leading-relaxed">
-                    Koordinator kelas dan mengaktifkan akun.
+                    Koordinator kelas dan aktivasi akun.
                   </p>
                 </div>
 
                 <div className="p-4 bg-white border border-ib-border rounded space-y-1">
                   <span className="text-[11px] uppercase font-bold text-amber-800 bg-amber-50 px-2 py-0.5 rounded border border-amber-200 inline-block">
-                    Wakil Ketua (Super Admin)
+                    Wakil Ketua
                   </span>
                   <p className="font-semibold text-ib-dark text-sm mt-1">Ahmad Sauqi Efriansyah</p>
                   <p className="text-xs text-ib-text/75 leading-relaxed">
@@ -184,7 +126,7 @@ export default function HomePage() {
 
                 <div className="p-4 bg-white border border-ib-border rounded space-y-1">
                   <span className="text-[11px] uppercase font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 inline-block">
-                    Sekretaris (Admin)
+                    Sekretaris
                   </span>
                   <p className="font-semibold text-ib-dark text-sm mt-1">Putri Alika Sari</p>
                   <p className="text-xs text-ib-text/75 leading-relaxed">
@@ -194,11 +136,11 @@ export default function HomePage() {
 
                 <div className="p-4 bg-white border border-ib-border rounded space-y-1">
                   <span className="text-[11px] uppercase font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 inline-block">
-                    Bendahara (Admin)
+                    Bendahara
                   </span>
                   <p className="font-semibold text-ib-dark text-sm mt-1">Salsabila Julia Mecca</p>
                   <p className="text-xs text-ib-text/75 leading-relaxed">
-                    Pengurus administrasi dan keuangan kelas.
+                    Pengurus administrasi kelas.
                   </p>
                 </div>
               </div>
@@ -206,124 +148,11 @@ export default function HomePage() {
           </div>
 
           {/* Kolom Samping / Sidebar Editorial (4 cols) */}
-          <aside className="md:col-span-4 space-y-6">
-            {/* Pratinjau Jadwal Hari Ini */}
-            <div className="bg-white border border-ib-border p-5 rounded shadow-sm space-y-3">
-              <div className="flex items-center justify-between border-b border-ib-border pb-2">
-                <span className="text-xs font-bold uppercase tracking-wider text-ib-dark">
-                  Jadwal Kuliah Hari Ini
-                </span>
-                <span className="text-xs font-semibold text-ib-accent bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
-                  {todayDayName}
-                </span>
-              </div>
-
-              {loading ? (
-                <div className="p-4 bg-[#FCFAF5] rounded animate-pulse text-xs text-ib-text/60 italic">
-                  Memuat jadwal hari ini...
-                </div>
-              ) : todaySchedules.length === 0 ? (
-                <p className="text-xs text-ib-text/60 italic py-2">
-                  Tidak ada jadwal kuliah untuk hari {todayDayName}.
-                </p>
-              ) : (
-                <div className="space-y-2.5">
-                  {todaySchedules.map((s) => (
-                    <div key={s.id} className="p-3 bg-[#FCFAF5] border border-ib-border rounded text-xs">
-                      <div className="flex justify-between items-baseline">
-                        <span className="font-mono font-bold text-ib-action">
-                          {s.start_time} - {s.end_time}
-                        </span>
-                        <span className="text-[11px] text-ib-text/70">{s.room}</span>
-                      </div>
-                      <p className="font-semibold text-ib-dark mt-1">{s.course_name}</p>
-                      <p className="text-[11px] text-ib-text/60">{s.lecturer_name}</p>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              <Link
-                href="/jadwal"
-                className="text-xs text-ib-action font-semibold hover:underline block pt-1"
-              >
-                Lihat Jadwal Lengkap (Tersedia Offline) &rarr;
-              </Link>
-            </div>
-
-            {/* Pratinjau Ulang Tahun Terdekat */}
-            <div className="bg-white border border-ib-border p-5 rounded shadow-sm space-y-3">
-              <div className="flex items-center justify-between border-b border-ib-border pb-2">
-                <span className="text-xs font-bold uppercase tracking-wider text-ib-dark">
-                  Ulang Tahun Terdekat
-                </span>
-                <span className="text-xs text-ib-text/60">WIB</span>
-              </div>
-
-              {loading ? (
-                <div className="p-4 bg-[#FCFAF5] rounded animate-pulse text-xs text-ib-text/60 italic">
-                  Memuat ulang tahun terdekat...
-                </div>
-              ) : upcomingBirthdays.length === 0 ? (
-                <p className="text-xs text-ib-text/60 italic py-2">
-                  Tidak ada ulang tahun dalam 7 hari ke depan.
-                </p>
-              ) : (
-                <div className="space-y-2">
-                  {upcomingBirthdays.map((b) => (
-                    <div
-                      key={b.id}
-                      className={`p-2.5 rounded border text-xs flex items-center justify-between ${
-                        b.isToday
-                          ? "bg-amber-50 border-amber-300 font-semibold"
-                          : "bg-[#FCFAF5] border-ib-border"
-                      }`}
-                    >
-                      <div>
-                        <p className="text-ib-dark">
-                          {b.nickname || b.full_name}
-                        </p>
-                        <p className="text-[10px] text-ib-text/60">
-                          {b.birthday_day}/{b.birthday_month}
-                        </p>
-                      </div>
-                      <span
-                        className={`text-[10px] px-2 py-0.5 rounded font-bold ${
-                          b.isToday
-                            ? "bg-amber-200 text-amber-900"
-                            : "bg-emerald-50 text-ib-action border border-emerald-200"
-                        }`}
-                      >
-                        {b.isToday ? "Hari Ini!" : `${b.daysUntil} hari lagi`}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              <Link
-                href="/ulang-tahun"
-                className="text-xs text-ib-action font-semibold hover:underline block pt-1"
-              >
-                Lihat Kalender Ulang Tahun &rarr;
-              </Link>
-            </div>
-
-            {/* Item 3: Sembunyikan blok login selama sesi aktif */}
-            {!isLoggedIn && (
-              <div className="bg-[#FAF8F2] border border-ib-border p-4 rounded text-xs space-y-2">
-                <p className="font-bold text-ib-dark uppercase tracking-wider text-[11px]">
-                  Akses Mahasiswa
-                </p>
-                <p className="text-ib-text/80 leading-relaxed">
-                  Login dengan NPM untuk mengelola profil mahasiswa.
-                </p>
-                <Link href="/login" className="btn-primary text-xs py-2 w-full block text-center mt-2">
-                  Masuk dengan NPM &rarr;
-                </Link>
-              </div>
-            )}
-          </aside>
+          <HomeSidebarClient
+            schedules={schedules}
+            birthdaySources={birthdaySources}
+            initialDayName={initialDayName}
+          />
         </section>
       </main>
       <Footer />

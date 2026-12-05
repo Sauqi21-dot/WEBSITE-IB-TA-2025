@@ -7,6 +7,7 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { createClient } from "@/lib/supabase/client";
 import { processGalleryImage } from "@/lib/gallery-optimizer";
+import { GALLERY_CATEGORIES, DEFAULT_GALLERY_CATEGORY } from "@/lib/gallery-categories";
 import { Profile } from "@/types/database";
 
 type AdminTab = "jadwal" | "galeri" | "history" | "mahasiswa" | "akun" | "logs";
@@ -29,7 +30,9 @@ export default function AdminPage() {
   const [schedRoom, setSchedRoom] = useState("");
   const [schedSemester, setSchedSemester] = useState("3");
   const [schedNotes, setSchedNotes] = useState("");
+  const [submittingSched, setSubmittingSched] = useState(false);
   const [schedMsg, setSchedMsg] = useState<{ type: "success" | "error"; text: string } | null>(null);
+  const [schedActionMsg, setSchedActionMsg] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   // State Edit Jadwal
   const [editingSchedule, setEditingSchedule] = useState<any | null>(null);
@@ -52,11 +55,12 @@ export default function AdminPage() {
   const [galleryTitle, setGalleryTitle] = useState("");
   const [galleryCaption, setGalleryCaption] = useState("");
   const [gallerySemester, setGallerySemester] = useState("3");
-  const [galleryCategory, setGalleryCategory] = useState("Dokumentasi Kuliah");
+  const [galleryCategory, setGalleryCategory] = useState<string>(DEFAULT_GALLERY_CATEGORY);
   const [galleryTakenOn, setGalleryTakenOn] = useState(new Date().toISOString().split("T")[0]);
   const [galleryIsFeatured, setGalleryIsFeatured] = useState(false);
   const [uploadingGallery, setUploadingGallery] = useState(false);
   const [galleryMsg, setGalleryMsg] = useState<{ type: "success" | "error"; text: string } | null>(null);
+  const [galleryActionMsg, setGalleryActionMsg] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // State Edit Galeri
@@ -66,7 +70,7 @@ export default function AdminPage() {
   const [editGalleryTitle, setEditGalleryTitle] = useState("");
   const [editGalleryCaption, setEditGalleryCaption] = useState("");
   const [editGallerySemester, setEditGallerySemester] = useState("3");
-  const [editGalleryCategory, setEditGalleryCategory] = useState("Dokumentasi Kuliah");
+  const [editGalleryCategory, setEditGalleryCategory] = useState<string>(DEFAULT_GALLERY_CATEGORY);
   const [editGalleryTakenOn, setEditGalleryTakenOn] = useState("");
   const [savingGalleryEdit, setSavingGalleryEdit] = useState(false);
   const [editGalleryMsg, setEditGalleryMsg] = useState<{ type: "success" | "error"; text: string } | null>(null);
@@ -157,11 +161,15 @@ export default function AdminPage() {
   const loadSchedules = useCallback(async () => {
     setSchedLoading(true);
     try {
-      const res = await fetch("/api/admin/schedules");
-      if (res.ok) {
-        const json = await res.json();
-        setSchedules(json.schedules || []);
+      const res = await fetch("/api/admin/schedules", { cache: "no-store" });
+      const json = await res.json();
+      if (!res.ok) {
+        setSchedActionMsg({ type: "error", text: json.error || "Gagal memuat daftar jadwal." });
+        return;
       }
+      setSchedules(json.schedules || []);
+    } catch (err: any) {
+      setSchedActionMsg({ type: "error", text: err?.message || "Gagal memuat daftar jadwal." });
     } finally {
       setSchedLoading(false);
     }
@@ -170,11 +178,15 @@ export default function AdminPage() {
   const loadGallery = useCallback(async () => {
     setGalleryLoading(true);
     try {
-      const res = await fetch("/api/admin/gallery");
-      if (res.ok) {
-        const json = await res.json();
-        setGalleryItems(json.items || []);
+      const res = await fetch("/api/admin/gallery", { cache: "no-store" });
+      const json = await res.json();
+      if (!res.ok) {
+        setGalleryActionMsg({ type: "error", text: json.error || "Gagal memuat daftar galeri." });
+        return;
       }
+      setGalleryItems(json.items || []);
+    } catch (err: any) {
+      setGalleryActionMsg({ type: "error", text: err?.message || "Gagal memuat daftar galeri." });
     } finally {
       setGalleryLoading(false);
     }
@@ -305,6 +317,8 @@ export default function AdminPage() {
   // Handler Submit Jadwal
   const handleAddSchedule = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submittingSched) return;
+    setSubmittingSched(true);
     setSchedMsg(null);
     try {
       const res = await fetch("/api/admin/schedules", {
@@ -328,24 +342,35 @@ export default function AdminPage() {
       setLecturerName("");
       setSchedRoom("");
       setSchedNotes("");
-      loadSchedules();
+      await loadSchedules();
       router.refresh();
     } catch (err: any) {
       setSchedMsg({ type: "error", text: err.message });
+    } finally {
+      setSubmittingSched(false);
     }
   };
 
   const handleToggleArchiveSchedule = async (id: string, currentArchived: boolean) => {
+    setSchedActionMsg(null);
     try {
-      await fetch("/api/admin/schedules", {
+      const res = await fetch("/api/admin/schedules", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id, archived: !currentArchived }),
       });
-      loadSchedules();
+      const json = await res.json();
+      if (!res.ok) {
+        throw new Error(json.error || "Gagal mengubah status arsip jadwal.");
+      }
+      setSchedActionMsg({
+        type: "success",
+        text: !currentArchived ? "Jadwal diarsipkan." : "Jadwal diaktifkan kembali.",
+      });
+      await loadSchedules();
       router.refresh();
-    } catch (err) {
-      console.error(err);
+    } catch (err: any) {
+      setSchedActionMsg({ type: "error", text: err?.message || "Gagal mengubah status arsip jadwal." });
     }
   };
 
@@ -390,11 +415,11 @@ export default function AdminPage() {
       if (!res.ok) throw new Error(json.error || "Gagal memperbarui jadwal.");
 
       setEditSchedMsg({ type: "success", text: "Jadwal kuliah berhasil diperbarui." });
+      await loadSchedules();
+      router.refresh();
       setTimeout(() => {
         setEditingSchedule(null);
-        loadSchedules();
-        router.refresh();
-      }, 800);
+      }, 600);
     } catch (err: any) {
       setEditSchedMsg({ type: "error", text: err.message });
     } finally {
@@ -461,30 +486,67 @@ export default function AdminPage() {
   };
 
   const handleToggleFeaturedGallery = async (id: string, currentFeatured: boolean) => {
+    setGalleryActionMsg(null);
     try {
-      await fetch("/api/admin/gallery", {
+      const res = await fetch("/api/admin/gallery", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id, is_featured: !currentFeatured }),
       });
-      loadGallery();
+      const json = await res.json();
+      if (!res.ok) {
+        throw new Error(json.error || "Gagal mengubah foto pilihan beranda.");
+      }
+      setGalleryActionMsg({
+        type: "success",
+        text: !currentFeatured ? "Foto dijadikan Pilihan Beranda." : "Foto dilepas dari Pilihan Beranda.",
+      });
+      await loadGallery();
       router.refresh();
-    } catch (err) {
-      console.error(err);
+    } catch (err: any) {
+      setGalleryActionMsg({ type: "error", text: err?.message || "Gagal mengubah foto pilihan beranda." });
     }
   };
 
   const handleToggleArchiveGallery = async (id: string, currentArchived: boolean) => {
+    setGalleryActionMsg(null);
     try {
-      await fetch("/api/admin/gallery", {
+      const res = await fetch("/api/admin/gallery", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id, archived: !currentArchived }),
       });
-      loadGallery();
+      const json = await res.json();
+      if (!res.ok) {
+        throw new Error(json.error || "Gagal mengubah status arsip foto.");
+      }
+      setGalleryActionMsg({
+        type: "success",
+        text: !currentArchived ? "Foto diarsipkan." : "Foto dipulihkan ke galeri publik.",
+      });
+      await loadGallery();
       router.refresh();
-    } catch (err) {
-      console.error(err);
+    } catch (err: any) {
+      setGalleryActionMsg({ type: "error", text: err?.message || "Gagal mengubah status arsip foto." });
+    }
+  };
+
+  const handleDeleteGallery = async (id: string, title: string) => {
+    if (!confirm(`Hapus permanen foto "${title}" beserta berkasnya dari Storage?`)) return;
+    setGalleryActionMsg(null);
+    try {
+      const res = await fetch(`/api/admin/gallery?id=${encodeURIComponent(id)}`, {
+        method: "DELETE",
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        throw new Error(json.error || "Gagal menghapus foto secara permanen.");
+      }
+      setGalleryActionMsg({ type: "success", text: json.message || "Foto berhasil dihapus permanen." });
+      await loadGallery();
+      router.refresh();
+    } catch (err: any) {
+      setGalleryActionMsg({ type: "error", text: err?.message || "Gagal menghapus foto." });
     }
   };
 
@@ -880,8 +942,12 @@ export default function AdminPage() {
                   </div>
                 )}
 
-                <button type="submit" className="btn-primary text-xs py-2 px-4">
-                  Simpan Jadwal Kuliah
+                <button
+                  type="submit"
+                  disabled={submittingSched}
+                  className="btn-primary text-xs py-2 px-4 disabled:opacity-60"
+                >
+                  {submittingSched ? "Menyimpan..." : "Simpan Jadwal Kuliah"}
                 </button>
               </form>
             </div>
@@ -891,6 +957,17 @@ export default function AdminPage() {
               <h2 className="font-serif text-lg font-bold text-ib-dark border-b border-ib-border pb-2">
                 Daftar Jadwal Kuliah Terdaftar
               </h2>
+              {schedActionMsg && (
+                <div
+                  className={`p-2.5 rounded text-xs font-semibold ${
+                    schedActionMsg.type === "success"
+                      ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
+                      : "bg-red-50 text-red-800 border border-red-200"
+                  }`}
+                >
+                  {schedActionMsg.text}
+                </div>
+              )}
               {schedLoading ? (
                 <p className="text-xs text-ib-text/60 animate-pulse">Memuat jadwal…</p>
               ) : schedules.length === 0 ? (
@@ -1016,10 +1093,9 @@ export default function AdminPage() {
                       onChange={(e) => setGalleryCategory(e.target.value)}
                       className="w-full text-xs p-2 border border-ib-border rounded bg-white"
                     >
-                      <option value="Dokumentasi Kuliah">Dokumentasi Kuliah</option>
-                      <option value="Kegiatan Kelas">Kegiatan Kelas</option>
-                      <option value="Momen Santai">Momen Santai / Hangout</option>
-                      <option value="Prestasi & Acara">Prestasi &amp; Acara Kampus</option>
+                      {GALLERY_CATEGORIES.map((cat) => (
+                        <option key={cat} value={cat}>{cat}</option>
+                      ))}
                     </select>
                   </div>
 
@@ -1117,6 +1193,18 @@ export default function AdminPage() {
                 Daftar Koleksi Galeri ({galleryItems.length})
               </h2>
 
+              {galleryActionMsg && (
+                <div
+                  className={`p-2.5 rounded text-xs font-semibold ${
+                    galleryActionMsg.type === "success"
+                      ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
+                      : "bg-red-50 text-red-800 border border-red-200"
+                  }`}
+                >
+                  {galleryActionMsg.text}
+                </div>
+              )}
+
               {galleryLoading ? (
                 <p className="text-xs text-ib-text/60 animate-pulse">Memuat galeri…</p>
               ) : galleryItems.length === 0 ? (
@@ -1168,15 +1256,24 @@ export default function AdminPage() {
                             onClick={() => handleOpenEditGallery(item)}
                             className="text-[11px] font-bold text-ib-action hover:text-ib-dark hover:underline flex items-center gap-1"
                           >
-                            ✏️ Ganti Gambar / Edit
+                            ✏️ Edit
                           </button>
-                          <button
-                            type="button"
-                            onClick={() => handleToggleArchiveGallery(item.id, item.archived)}
-                            className="text-[11px] text-red-600 hover:underline font-semibold"
-                          >
-                            {item.archived ? "Pulihkan" : "Arsipkan"}
-                          </button>
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => handleToggleArchiveGallery(item.id, item.archived)}
+                              className="text-[11px] text-amber-800 hover:underline font-semibold"
+                            >
+                              {item.archived ? "Pulihkan" : "Arsipkan"}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteGallery(item.id, item.title)}
+                              className="text-[11px] text-red-600 hover:underline font-semibold"
+                            >
+                              Hapus
+                            </button>
+                          </div>
                         </div>
                         <button
                           type="button"
@@ -1745,11 +1842,9 @@ export default function AdminPage() {
                       onChange={(e) => setEditGalleryCategory(e.target.value)}
                       className="w-full text-xs p-2 border border-ib-border rounded bg-white"
                     >
-                      <option value="Akademik">Akademik</option>
-                      <option value="Kebersamaan">Kebersamaan</option>
-                      <option value="Dokumentasi Kuliah">Dokumentasi Kuliah</option>
-                      <option value="Kegiatan Kampus">Kegiatan Kampus</option>
-                      <option value="Lomba & Proyek">Lomba &amp; Proyek</option>
+                      {GALLERY_CATEGORIES.map((cat) => (
+                        <option key={cat} value={cat}>{cat}</option>
+                      ))}
                     </select>
                   </div>
 

@@ -2,7 +2,6 @@ import * as fs from "fs";
 import * as path from "path";
 import { STUDENTS_SEED_DATA } from "./students-data";
 import { INITIAL_COURSES, INITIAL_SCHEDULES } from "./courses-and-schedules-data";
-import { INITIAL_GALLERY_ITEMS, INITIAL_CLASS_HISTORY } from "./gallery-and-history-data";
 
 console.log("==================================================================");
 console.log("🧪 MENJALANKAN PENGUJIAN FASE 4: HALAMAN PUBLIK WEBSITE IB 2025");
@@ -148,13 +147,11 @@ assert(!testLeap(2025), "Tahun 2025 adalah tahun non-kabisat");
 assert(testLeap(2024), "Tahun 2024 adalah tahun kabisat");
 
 // --------------------------------------------------------------------
-// 5. Verifikasi Data Awal Kurikulum & Galeri
+// 5. Verifikasi Data Awal Kurikulum
 // --------------------------------------------------------------------
-console.log("\n[5] Memverifikasi Data Awal Jadwal & Galeri Semester 1-3:");
+console.log("\n[5] Memverifikasi Data Awal Jadwal Semester 3:");
 assert(INITIAL_COURSES.length >= 7, "Terdapat mata kuliah semester 3 Polsri");
 assert(INITIAL_SCHEDULES.length >= 7, "Terdapat jadwal kuliah hari Senin s.d. Jumat");
-assert(INITIAL_CLASS_HISTORY.length === 3, "Terdapat riwayat kelas semester 1 (1IB), 2 (2IB), dan 3 (3IB)");
-assert(INITIAL_GALLERY_ITEMS.length >= 6, "Terdapat dokumentasi foto galeri");
 
 console.log("\n==================================================================");
 console.log(`HASIL AKHIR: ${passed} Passed, ${failed} Failed`);

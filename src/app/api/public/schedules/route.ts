@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { createClientServer } from "@/lib/supabase/server";
-import { INITIAL_SCHEDULES, INITIAL_COURSES } from "../../../../../scripts/courses-and-schedules-data";
 
 export async function GET() {
   try {
@@ -56,17 +55,13 @@ export async function GET() {
       // Abaikan jika database belum tersambung
     }
 
-    if (schedules.length === 0) {
-      schedules = INITIAL_SCHEDULES;
-    }
-
     return NextResponse.json({
       success: true,
       lastUpdated,
       semester: 3,
       academicYear: "2026/2027",
       data: schedules,
-      courses: INITIAL_COURSES,
+      courses: [],
     });
   } catch (error: any) {
     return NextResponse.json(
